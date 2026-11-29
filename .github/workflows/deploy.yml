@@ -29,20 +29,23 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python dependency
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install requests duckdb
-          python scripts/build_overture_test.py
 
       - name: Install Tippecanoe
         run: |
           sudo apt-get update
           sudo apt-get install -y tippecanoe
 
-      - name: Download and process address data
+      - name: Generate ANNCSU and OSM addresses
         run: |
           python scripts/build_italy_addresses.py
+
+      - name: Generate Overture addresses
+        run: |
+          python scripts/build_overture_test.py
 
       - name: Prepare website
         run: |
@@ -68,7 +71,7 @@ jobs:
 
           tippecanoe "${ARGS[@]}"
 
-      - name: Save PMTiles as downloadable artifact
+      - name: Save PMTiles artifact
         uses: actions/upload-artifact@v4
         with:
           name: italy-addresses
@@ -92,6 +95,6 @@ jobs:
     needs: build
 
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
