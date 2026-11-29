@@ -32,7 +32,8 @@ jobs:
       - name: Install Python dependency
         run: |
           python -m pip install --upgrade pip
-          pip install requests
+          pip install requests duckdb
+          python scripts/build_overture_test.py
 
       - name: Install Tippecanoe
         run: |
@@ -49,6 +50,7 @@ jobs:
           cp index.html site/index.html
           cp test-drive.html site/test-drive.html
           cp build/stats.json site/data/stats.json
+          cp build/overture_test_stats.json site/data/overture-test-stats.json
 
       - name: Generate Italy address PMTiles
         run: |
@@ -57,6 +59,7 @@ jobs:
             -Z 5
             -z 18
             -L anncsu:build/anncsu.geojsonl
+            -L overture_test:build/overture_test.geojsonl
           )
 
           if [ -s build/osm.geojsonl ]; then
