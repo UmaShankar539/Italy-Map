@@ -131,6 +131,10 @@ button {
     <span class="dot blue"></span>
     OpenStreetMap
   </div>
+  <div class="legend">
+  <span class="dot" style="background:#8b5cf6"></span>
+  Overture addresses (pilot)
+</div>
 
   <hr>
 
@@ -145,6 +149,12 @@ button {
     <input type="checkbox" id="osmToggle" checked>
     Show OSM
   </label>
+  <br><br>
+
+<label>
+  <input type="checkbox" id="overtureToggle" checked>
+  Show Overture pilot
+</label>
 
   <div id="status">Starting map...</div>
 </div>
@@ -214,7 +224,9 @@ function showPopup(feature, coordinates) {
   const p = feature.properties || {};
 
   const source = p.source === "ANNCSU"
-    ? "Official ANNCSU"
+  ? "Official ANNCSU"
+  : p.source === "OVERTURE"
+    ? "Overture Maps (supplementary)"
     : "OpenStreetMap";
 
   const content = document.createElement("div");
@@ -231,7 +243,9 @@ function showPopup(feature, coordinates) {
     ["Source", source],
     ["Accuracy method", p.method],
     ["Latitude", coordinates.lat.toFixed(7)],
-    ["Longitude", coordinates.lng.toFixed(7)]
+    ["Longitude", coordinates.lng.toFixed(7)],
+    ["Unit", p.unit],
+["Source details", p.source_details],
   ];
 
   fields.forEach(([label, value]) => {
@@ -274,6 +288,7 @@ function addAddressLayers(availableLayers) {
 
   const hasAnncsu = availableLayers.includes("anncsu");
   const hasOsm = availableLayers.includes("osm");
+  const hasOverture = availableLayers.includes("overture_test");
 
   if (hasAnncsu) {
     map.addLayer({
@@ -352,10 +367,51 @@ function addAddressLayers(availableLayers) {
       }
     });
   }
+  
+if (hasOverture) {
+  map.addLayer({
+    id: "overture-points",
+    type: "circle",
+    source: "italy-addresses",
+    "source-layer": "overture_test",
+    minzoom: 9,
+    paint: {
+      "circle-radius": [
+        "interpolate", ["linear"], ["zoom"],
+        9, 2, 16, 5
+      ],
+      "circle-color": "#8b5cf6",
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 0.8
+    }
+  });
+
+  map.addLayer({
+    id: "overture-labels",
+    type: "symbol",
+    source: "italy-addresses",
+    "source-layer": "overture_test",
+    minzoom: 16,
+    layout: {
+      "text-field": ["to-string", ["get", "number"]],
+      "text-size": 11,
+      "text-font": ["Noto Sans Regular"],
+      "text-offset": [0, 1.1],
+      "text-allow-overlap": false
+    },
+    paint: {
+      "text-color": "#6d28d9",
+      "text-halo-color": "#ffffff",
+      "text-halo-width": 1.5
+    }
+  });
+}
+
 
   const clickable = [];
   if (hasAnncsu) clickable.push("anncsu-points");
   if (hasOsm) clickable.push("osm-points");
+  if (hasOverture) clickable.push("overture-points");
 
   clickable.forEach(layer => {
     map.on("click", layer, event => {
@@ -390,6 +446,8 @@ function addAddressLayers(availableLayers) {
   setVisibility("anncsu-labels", document.getElementById("annToggle").checked);
   setVisibility("osm-points", document.getElementById("osmToggle").checked);
   setVisibility("osm-labels", document.getElementById("osmToggle").checked);
+  setVisibility("overture-points", document.getElementById("overtureToggle").checked);
+setVisibility("overture-labels", document.getElementById("overtureToggle").checked);
 }
 
 // ==========================================
@@ -478,6 +536,10 @@ document.getElementById("annToggle").addEventListener("change", event => {
 document.getElementById("osmToggle").addEventListener("change", event => {
   setVisibility("osm-points", event.target.checked);
   setVisibility("osm-labels", event.target.checked);
+});
+  document.getElementById("overtureToggle").addEventListener("change", event => {
+  setVisibility("overture-points", event.target.checked);
+  setVisibility("overture-labels", event.target.checked);
 });
 
 // ==========================================
